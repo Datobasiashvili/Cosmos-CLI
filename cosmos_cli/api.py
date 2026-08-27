@@ -52,3 +52,7 @@ class CosmosClient:
             f"/api/courses/{course_id}/sessions",
             json={"description": description},
         )
+        
+    # Friends
+    def get_friends(self) -> list[dict]:
+        return self._request("GET", "/api/friends")

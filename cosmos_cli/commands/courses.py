@@ -10,6 +10,7 @@ token = get_access_token()
 client = CosmosClient(BASE_URL, token)
 
 
+@click.group()
 def course():
     """Manage cosmo courses."""
     pass
