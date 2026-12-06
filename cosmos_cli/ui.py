@@ -4,6 +4,14 @@ from rich.table import Table
 from rich.theme import Theme
 import questionary
 from questionary import Choice
+from helpers.fmt import fmt, fmt_minutes
+from rich.markup import escape
+from datetime import datetime
+
+
+BAR_WIDTH = 30
+BLOCK = "█"
+DEFAULT_COLOR = "#7c6fff"
 
 cosmos_theme = Theme({
     "brand": "bold magenta",
@@ -68,7 +76,6 @@ def courses_table(courses: list[dict], archived: bool = False):
     console.print(table)
 
 
-# --- Shared questionary style so prompts match the theme too ----------
 cosmos_qmark_style = questionary.Style([
     ("qmark", "fg:#d33bff bold"),      
     ("question", "bold"),
@@ -116,3 +123,68 @@ def build_course_choices(courses: list[dict]) -> list[Choice]:
             )
         )
     return choices
+
+def friends_status_list(friends: list[dict]):
+    console.rule("[bold magenta]Cosmo Friends[/bold magenta]", style="magenta")
+
+    if not friends:
+        console.print("[muted]No friends yet.[/muted]")
+        return
+
+    studying = [f for f in friends if f.get("online") and f.get("studying")]
+    online_idle = [f for f in friends if f.get("online") and not f.get("studying")]
+    offline = [f for f in friends if not f.get("online")]
+
+    if studying:
+        console.print("[bold cyan]◈ Studying Now[/bold cyan]")
+        for f in studying:
+            title = f.get("studying") or "a session"
+            time = f.get("studyingFor")
+            hex_color = f.get("color") or "#00c2c2"
+            time_str = f" [muted]· {time}[/muted]" if time else ""
+            console.print(
+                f"  [success]●[/success] [bold]{f['username']}[/bold] "
+                f"[muted]→[/muted] [{hex_color}]{title}[/{hex_color}]{time_str}"
+            )
+        console.print()
+
+    if online_idle:
+        console.print("[bold green]● Online[/bold green]")
+        for f in online_idle:
+            console.print(f"  [success]●[/success] [bold]{f['username']}[/bold]")
+        console.print()
+
+    if offline:
+        console.print("[muted]○ Offline[/muted]")
+        for f in offline:
+            offline_for = f.get("offlineFor") or "a while"
+            console.print(f"  [muted]○ {f['username']}[/muted] [dim]offline {offline_for}[/dim]")
+
+
+
+
+def weekly_progress(data: dict, color: str = DEFAULT_COLOR):
+    days = data["days"]
+    peak = max((d["minutes"] for d in days), default=0) or 1
+    today = datetime.now().strftime("%Y-%m-%d")
+
+    console.rule(f"[bold magenta]{escape(data['course']['title'])}[/bold magenta]", style="magenta")
+    console.print(f"[muted]{data['weekStart']} → {data['weekEnd']}[/muted]\n")
+
+    for d in days:
+        is_today = d["date"] == today
+        bar = BLOCK * round(d["minutes"] / peak * BAR_WIDTH)
+        padding = " " * (BAR_WIDTH - len(bar))  # padded outside the markup so columns stay aligned
+
+        marker = "[warning]▸[/warning]" if is_today else " "
+        label = f"[warning]{d['day']}[/warning]" if is_today else f"[muted]{d['day']}[/muted]"
+        minutes = fmt_minutes(d["minutes"])
+        minutes = f"[bold]{minutes}[/bold]" if is_today else minutes
+
+        console.print(f"{marker} {label}  [{color}]{bar}[/]{padding}  {minutes}")
+
+    total = data["totalMinutes"]
+    console.print(
+        f"\n[info]Total[/info] {fmt_minutes(total)}   "
+        f"[info]Avg/day[/info] {fmt_minutes(total // 7)}\n"
+    )

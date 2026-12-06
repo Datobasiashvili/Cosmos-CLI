@@ -6,20 +6,20 @@ from cosmos_cli.auth import get_access_token
 from cosmos_cli.api import CosmosClient
 from cosmos_cli import ui
 
-token = get_access_token()
-client = CosmosClient(BASE_URL, token)
-
 
 @click.group()
-def course():
+@click.pass_context
+def course(ctx):
     """Manage cosmo courses."""
-    pass
+    token = get_access_token()
+    ctx.obj = CosmosClient(BASE_URL, token)
 
 
 @course.command(name="add")
 @click.argument("title", required=False)
 @click.option("--color", default=None, help="Hex color for the course")
-def add_course(title: str, color: str):
+@click.pass_obj
+def add_course(client, title: str, color: str):
     """Add a new course."""
     if title is None:
         title = questionary.text(
@@ -47,12 +47,13 @@ def add_course(title: str, color: str):
         ui.error(f"Failed to create course: {e}")
         return
 
-    ui.success(f"Created course: [bold]{result['course']['title']}[/bold] ({color})")
+    ui.success(f"Created course: [bold]{result['course']['title']}[/bold]")
 
 
 @course.command()
-@click.option("--title", default=None, help="Course title to archive")
-def archive(title: str):
+@click.argument("title", required=False)
+@click.pass_obj
+def archive(client, title: str):
     """Archive a course"""
     courses = client.get_courses()
 
@@ -70,6 +71,12 @@ def archive(title: str):
         if course_id is None:
             ui.cancelled()
             return
+    else:
+        selected = next((c for c in courses if c["title"] == title), None)
+        if selected is None:
+            ui.error(f"No course found with title '{title}'.")
+            return
+        course_id = selected["_id"]
 
     try:
         result = client.archive_course(course_id)
@@ -82,7 +89,8 @@ def archive(title: str):
 
 @course.command(name="ls")
 @click.option("--archived", is_flag=True, help="Show archived courses only.")
-def list_courses(archived: bool):
+@click.pass_obj
+def list_courses(client, archived: bool):
     """List your cosmo courses."""
     if archived:
         courses = client.get_archived_courses()
@@ -98,8 +106,9 @@ def list_courses(archived: bool):
 
 
 @course.command(name="delete")
-@click.option("--title", default=None, help="Course title to delete")
-def delete_course(title):
+@click.argument("title", required=False)
+@click.pass_obj
+def delete_course(client, title):
     """Delete cosmo course"""
     courses = client.get_courses() + client.get_archived_courses()
 

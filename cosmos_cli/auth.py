@@ -69,8 +69,8 @@ def logout():
         TOKEN_PATH.unlink()
 
 
-@click.command()
-def auth():
+@click.command(name="login")
+def login():
     """Log in to your account"""
     device_response = requests.post(
         f"https://{AUTH0_DOMAIN}/oauth/device/code",

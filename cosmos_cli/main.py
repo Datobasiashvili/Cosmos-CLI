@@ -2,7 +2,7 @@ import click
 from cosmos_cli.ui import banner
 from cosmos_cli.commands.sessions import session
 from cosmos_cli.commands.courses import course
-from cosmos_cli.auth import auth
+from cosmos_cli.auth import login
 from cosmos_cli.commands.friends import friends
 
 @click.group()
@@ -14,5 +14,5 @@ def cli(ctx):
 
 cli.add_command(session)
 cli.add_command(course)
-cli.add_command(auth)
+cli.add_command(login)
 cli.add_command(friends)
